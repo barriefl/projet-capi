@@ -7,6 +7,7 @@ export interface Feature {
 export interface Backlog {
   projet: string
   fonctionnalites: Feature[]
+  regle_choisie: string | null
 }
 
 export function parseBacklog(json: string): Backlog {
@@ -33,6 +34,15 @@ export function parseBacklog(json: string): Backlog {
 
   if (!Array.isArray(backlog.fonctionnalites) || backlog.fonctionnalites.length === 0) {
     throw new Error("Le champ 'fonctionnalites' est manquant ou vide.")
+  }
+
+  const validRules = ['stricte', 'majorite_absolue']
+
+  if (
+    backlog.regle_choisie !== null &&
+    (typeof backlog.regle_choisie !== 'string' || !validRules.includes(backlog.regle_choisie))
+  ) {
+    throw new Error("Le champ 'regle_choisie' doit être 'stricte', 'majorite_absolue' ou null.")
   }
 
   // Vérification des fonctionnalités.
@@ -74,9 +84,17 @@ export function parseBacklog(json: string): Backlog {
     }
   })
 
+  // Vérification de la cohérence entre les fonctionnalités et la règle choisie.
+  if (fonctionnalites.some((f) => f.complexite !== null) && backlog.regle_choisie === null) {
+    throw new Error(
+      "Un backlog déjà entamé doit obligatoirement avoir une 'regle_choisie' définie.",
+    )
+  }
+
   return {
     projet: backlog.projet,
     fonctionnalites,
+    regle_choisie: backlog.regle_choisie,
   }
 }
 
@@ -122,6 +140,7 @@ export function serializeBacklog(backlog: Backlog): string {
     {
       projet: backlog.projet,
       fonctionnalites,
+      regle_choisie: backlog.regle_choisie,
     },
     null,
     2,

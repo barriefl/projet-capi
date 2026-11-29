@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import PlayerSetup from './components/PlayerSetup.vue'
 import BacklogImport from './components/BacklogImport.vue'
 import BacklogExport from './components/BacklogExport.vue'
-import type { Player, Backlog, Card, Vote, Regle, Resultat } from './features'
+import type { Player, Backlog, Card, Vote, Regle } from './features'
 import {
   getComplexityLevel,
   CARDS,
@@ -18,6 +18,23 @@ const players = ref<Player[] | null>(null)
 const backlog = ref<Backlog | null>(null)
 const tour = ref<number>(1)
 const regle = ref<Regle>('stricte')
+
+const libelleRegle = computed(() =>
+  regle.value === 'stricte'
+    ? 'Stricte (unanimité requise)'
+    : 'Majorité absolue (unanimité au tour 1)',
+)
+
+function onBacklogImported(importedBacklog: Backlog) {
+  // Si le backlog importé contient une règle choisie, on l'utilise.
+  if (importedBacklog.regle_choisie !== null) {
+    regle.value = importedBacklog.regle_choisie as Regle
+  } else {
+    // Sinon, on garde la règle choisie par l'utilisateur.
+    importedBacklog.regle_choisie = regle.value
+  }
+  backlog.value = importedBacklog
+}
 
 const resultat = computed(() =>
   everyoneVoted.value
@@ -87,20 +104,22 @@ function getBadgeClass(complexite: number | null): string {
 
         <div class="rule-selector">
           <label for="regle-select"><strong>Règle de validation :</strong></label>
-          <select id="regle-select" v-model="regle" :disabled="votes.length > 0 || tour > 1">
+          <!-- Modifiable uniquement pendant la configuration (avant l'import du backlog). -->
+          <select v-if="!backlog" id="regle-select" v-model="regle">
             <option value="stricte">Stricte (unanimité requise)</option>
             <option value="majorite_absolue">Majorité absolue (unanimité au tour 1)</option>
           </select>
+          <!-- Figée en lecture seule dès que la partie est lancée. -->
+          <span v-else class="rule-locked">{{ libelleRegle }}</span>
         </div>
       </section>
 
       <!-- 2. Import du backlog. -->
-      <BacklogImport v-if="!backlog" @imported="backlog = $event" />
+      <BacklogImport v-if="!backlog" @imported="onBacklogImported" />
 
       <section v-else class="card">
         <div class="backlog-header">
           <h2>Projet : {{ backlog.projet }}</h2>
-          <BacklogExport :backlog="backlog" />
         </div>
 
         <ul class="backlog-list">
@@ -124,7 +143,7 @@ function getBadgeClass(complexite: number | null): string {
         </div>
 
         <template v-if="currentFeature">
-          <!-- Tâche en cours d'estimation -->
+          <!-- Tâche en cours d'estimation. -->
           <p class="feature-content">
             <span class="feature-id">[{{ currentFeature.id }}]</span>
             <span class="feature-title">{{ currentFeature.titre }}</span>
@@ -155,6 +174,16 @@ function getBadgeClass(complexite: number | null): string {
             </button>
           </template>
         </template>
+
+        <!-- Fin du backlog : export JSON. -->
+        <div v-else class="backlog-complete">
+          <p>
+            Toutes les fonctionnalités ont été estimées avec la règle
+            <strong>{{ libelleRegle }}</strong
+            >.
+          </p>
+          <BacklogExport :backlog="backlog" />
+        </div>
       </section>
     </template>
   </main>

@@ -4,5 +4,6 @@
     { "id": "F1", "titre": "Rechercher un livre par titre", "complexite": 5 },
     { "id": "F1", "complexite": 13 },
     { "id": "F3", "titre": "Recevoir un rappel avant la date de retour" }
-  ]
+  ],
+  "regle_choisie": null
 }
