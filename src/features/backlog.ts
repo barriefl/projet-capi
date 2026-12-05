@@ -10,23 +10,12 @@ export interface Backlog {
   regle_choisie: string | null
 }
 
-export function parseBacklog(json: string): Backlog {
-  let parsed: unknown
-
-  // Vérification de la validité du JSON.
-  try {
-    parsed = JSON.parse(json)
-  } catch (error) {
-    throw new Error("Le fichier fourni n'est pas un JSON valide.")
-  }
-
-  // Vérification de la structure du JSON.
-  if (typeof parsed !== 'object' || parsed === null) {
+function validateBacklog(data: unknown): Backlog {
+  if (typeof data !== 'object' || data === null) {
     throw new Error('La structure du fichier est invalide.')
   }
 
-  // Vérification des champs requis du backlog.
-  const backlog = parsed as Record<string, unknown>
+  const backlog = data as Record<string, unknown>
 
   if (typeof backlog.projet !== 'string' || backlog.projet.trim() === '') {
     throw new Error("Le champ 'projet' est manquant ou invalide.")
@@ -45,12 +34,11 @@ export function parseBacklog(json: string): Backlog {
     throw new Error("Le champ 'regle_choisie' doit être 'stricte', 'majorite_absolue' ou null.")
   }
 
-  // Vérification des fonctionnalités.
   const seenIds = new Set<string>()
 
   const fonctionnalites: Feature[] = backlog.fonctionnalites.map((fonctionnalite, index) => {
     if (typeof fonctionnalite !== 'object' || fonctionnalite === null) {
-      throw new Error("La fonctionnalité #${index + 1} n'est pas valide.")
+      throw new Error(`La fonctionnalité #${index + 1} n'est pas valide.`)
     }
 
     const item = fonctionnalite as Record<string, unknown>
@@ -71,6 +59,7 @@ export function parseBacklog(json: string): Backlog {
         `La fonctionnalité #${index + 1} doit avoir un 'titre' valide (chaîne de caractères).`,
       )
     }
+
     if (item.complexite !== null && typeof item.complexite !== 'number') {
       throw new Error(
         `La complexité de la fonctionnalité #${index + 1} doit être un nombre ou null.`,
@@ -84,7 +73,6 @@ export function parseBacklog(json: string): Backlog {
     }
   })
 
-  // Vérification de la cohérence entre les fonctionnalités et la règle choisie.
   if (fonctionnalites.some((f) => f.complexite !== null) && backlog.regle_choisie === null) {
     throw new Error(
       "Un backlog déjà entamé doit obligatoirement avoir une 'regle_choisie' définie.",
@@ -96,6 +84,24 @@ export function parseBacklog(json: string): Backlog {
     fonctionnalites,
     regle_choisie: backlog.regle_choisie,
   }
+}
+
+export function parseBacklog(json: string): Backlog {
+  let parsed: unknown
+
+  try {
+    parsed = JSON.parse(json)
+  } catch {
+    throw new Error("Le fichier fourni n'est pas un JSON valide.")
+  }
+
+  return validateBacklog(parsed)
+}
+
+export function serializeBacklog(backlog: Backlog): string {
+  const validBacklog = validateBacklog(backlog)
+
+  return JSON.stringify(validBacklog, null, 2)
 }
 
 export type ComplexityLevel = 'none' | 'low' | 'medium' | 'high'
@@ -126,23 +132,3 @@ export function getComplexityLevel(
 }
 
 export type Resultat = { statut: 'valide'; complexite: number } | { statut: 'revote' }
-
-export function serializeBacklog(backlog: Backlog): string {
-  // On ne sérialise que les champs nécessaires.
-  const fonctionnalites = backlog.fonctionnalites.map((f) => ({
-    id: f.id,
-    titre: f.titre,
-    complexite: f.complexite,
-  }))
-
-  // Formattage du JSON avec une indention de 2 espaces.
-  return JSON.stringify(
-    {
-      projet: backlog.projet,
-      fonctionnalites,
-      regle_choisie: backlog.regle_choisie,
-    },
-    null,
-    2,
-  )
-}
