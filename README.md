@@ -1,4 +1,5 @@
 # Projet CAPI
+
 [![CI](https://github.com/barriefl/projet-capi/actions/workflows/ci.yml/badge.svg)](https://github.com/barriefl/projet-capi/actions/workflows/ci.yml)
 
 ## Installation
@@ -23,6 +24,7 @@ npm run test:unit
     { "id": "F1", "titre": "Rechercher un livre par titre", "complexité": 5 },
     { "id": "F2", "titre": "Emprunter un livre disponible", "complexité": 13 },
     { "id": "F3", "titre": "Recevoir un rappel avant la date de retour", "complexité": null }
-  ]
+  ],
+  "regle_choisie": "strict"
 }
 ```
