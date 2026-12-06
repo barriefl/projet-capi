@@ -49,6 +49,12 @@ Fichier d'instructions pour agent versionné (`CLAUDE.md`, `AGENTS.md`...) : Non
 - **Résultat** : Accepté comme tel.
 - **Ce que nous avons vérifié** : Lecture ligne à ligne + tests à la main du sélecteur de règles.
 
+### 2026-12-06 : Améliorer l'UX/UI vote et de la pause café (US-06).
+
+- **Demande (résumé fidèle)** : Je lui ai demandé d'améliorer un peu l'interface du vote et de la pause café, sans toucher à la logique.<br> Contexte : Il avait accès au fichier `App.vue`.<br> Il a modifié le template et le CSS de `App.vue`, et ajouté un texte de bouton personnalisable dans `BacklogExport.vue`.
+- **Résultat** : Accepté comme tel.
+- **Ce que nous avons vérifié** : Lecture ligne à ligne + tests à la main d'une partie avec la carte café.
+
 
 ## Bilan (à compléter en séance 4, 3 lignes)
 

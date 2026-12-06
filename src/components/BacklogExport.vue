@@ -2,9 +2,14 @@
 import type { Backlog } from '../features/backlog'
 import { serializeBacklog } from '../features/backlog'
 
-const props = defineProps<{
-  backlog: Backlog
-}>()
+// `label` est optionnel : il permet d'adapter le texte du bouton (ex. sauvegarde café).
+const props = withDefaults(
+  defineProps<{
+    backlog: Backlog
+    label?: string
+  }>(),
+  { label: 'Exporter le backlog (JSON)' },
+)
 
 function exportJson() {
   const json = serializeBacklog(props.backlog)
@@ -27,5 +32,5 @@ function exportJson() {
 </script>
 
 <template>
-  <button type="button" class="btn" @click="exportJson">Exporter le backlog (JSON)</button>
+  <button type="button" class="btn" @click="exportJson">{{ label }}</button>
 </template>

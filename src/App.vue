@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import PlayerSetup from './components/PlayerSetup.vue'
 import BacklogImport from './components/BacklogImport.vue'
 import BacklogExport from './components/BacklogExport.vue'
-import type { Player, Backlog, Card, Vote, Regle } from './features'
+import type { Player, Backlog, Card, Vote, Regle, Resultat } from './features'
 import {
   getComplexityLevel,
   CARDS,
@@ -11,6 +11,7 @@ import {
   allPlayersVoted,
   getVote,
   testResultat,
+  allPlayersVotedCoffee,
 } from './features'
 
 const votes = ref<Vote[]>([])
@@ -36,14 +37,22 @@ function onBacklogImported(importedBacklog: Backlog) {
   backlog.value = importedBacklog
 }
 
-const resultat = computed(() =>
-  everyoneVoted.value
-    ? testResultat(
-        votes.value.map((v) => v.card),
-        regle.value,
-        tour.value,
-      )
-    : null,
+// Pour pas que ca plante si coffee
+const resultat = computed<Resultat | null>(() => {
+  if (!everyoneVoted.value) {
+    return null
+  }
+
+  const cartes = votes.value.map((v) => v.card)
+  if (cartes.includes('coffee')) {
+    return {
+      statut: 'revote'
+    }
+  }
+
+  const valeurs = cartes.filter((c): c is Exclude<Card, 'coffee'> => c !== 'coffee')
+  return testResultat(valeurs, regle.value, tour.value)
+}
 )
 
 function nextTour() {
@@ -56,9 +65,26 @@ function nextTour() {
   votes.value = []
 }
 
+function terminerPartie() {
+  votes.value = []
+  players.value = null
+  backlog.value = null
+  tour.value = 1
+  regle.value = 'stricte'
+}
+
 const everyoneVoted = computed(() =>
   players.value
     ? allPlayersVoted(
+        votes.value,
+        players.value.map((p) => p.id),
+      )
+    : false,
+)
+
+const allCoffee = computed(() =>
+  players.value
+    ? allPlayersVotedCoffee(
         votes.value,
         players.value.map((p) => p.id),
       )
@@ -85,6 +111,15 @@ function getBadgeClass(complexite: number | null): string {
   const level = getComplexityLevel(complexite, allComplexities.value)
   return `badge-${level}`
 }
+
+// Affichage d'une carte : ☕ pour le café, sinon sa valeur.
+function afficherCarte(card: Card | undefined): string {
+  if (card === undefined) return '…'
+  return card === 'coffee' ? '☕' : String(card)
+}
+
+// Au moins un joueur a joué café (utile pour expliquer le revote).
+const someCoffee = computed(() => votes.value.some((v) => v.card === 'coffee'))
 </script>
 
 <template>
@@ -123,7 +158,11 @@ function getBadgeClass(complexite: number | null): string {
         </div>
 
         <ul class="backlog-list">
-          <li v-for="item in backlog.fonctionnalites" :key="item.id" class="feature-item">
+          <li
+            v-for="item in backlog.fonctionnalites"
+            :key="item.id"
+            :class="['feature-item', { 'is-current': item.id === currentFeature?.id }]"
+          >
             <div class="feature-content">
               <span class="feature-id">[{{ item.id }}]</span>
               <span class="feature-title">{{ item.titre }}</span>
@@ -149,40 +188,90 @@ function getBadgeClass(complexite: number | null): string {
             <span class="feature-title">{{ currentFeature.titre }}</span>
           </p>
 
-          <div v-if="currentPlayer" class="vote-row">
-            <strong class="vote-player">Au tour de {{ currentPlayer.pseudo }}</strong>
-            <button
-              v-for="c in CARDS"
-              :key="c"
-              type="button"
-              class="poker-card"
-              @click="vote(currentPlayer.id, c)"
-            >
-              {{ c }}
-            </button>
+          <div v-if="currentPlayer">
+            <!-- Avancement du vote : on montre qui a voté, sans révéler les cartes. -->
+            <ul class="vote-status" aria-label="Avancement du vote">
+              <li
+                v-for="p in players"
+                :key="p.id"
+                :class="{
+                  'has-voted': getVote(votes, p.id) !== undefined,
+                  'is-active': p.id === currentPlayer.id,
+                }"
+              >
+                {{ p.pseudo }}
+                <span aria-hidden="true">{{ getVote(votes, p.id) !== undefined ? '✓' : '' }}</span>
+              </li>
+            </ul>
+
+            <p class="vote-player">
+              Au tour de <strong>{{ currentPlayer.pseudo }}</strong>
+              <span class="muted">({{ votes.length }}/{{ players.length }} votes)</span>
+            </p>
+
+            <div class="vote-row">
+              <button
+                v-for="c in CARDS"
+                :key="c"
+                type="button"
+                :class="['poker-card', { 'poker-card-coffee': c === 'coffee' }]"
+                :title="c === 'coffee' ? 'Demander une pause café' : `Voter ${c}`"
+                @click="vote(currentPlayer.id, c)"
+              >
+                {{ afficherCarte(c) }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Tout le monde a joué café : sauvegarde et fin de partie. -->
+          <div v-else-if="allCoffee" class="notice notice-pause">
+            <p class="notice-title">☕ Pause café</p>
+            <p>Tout le monde a joué la carte café : la partie est mise en pause.</p>
+            <p class="muted">
+              Téléchargez la sauvegarde, puis terminez la partie. Pour reprendre, ressaisissez les
+              joueurs et importez ce fichier.
+            </p>
+            <div class="actions">
+              <BacklogExport :backlog="backlog" label="Télécharger la sauvegarde" />
+              <button type="button" class="btn btn-secondary" @click="terminerPartie">
+                Terminer la partie
+              </button>
+            </div>
           </div>
 
           <template v-else-if="everyoneVoted">
             <ul class="players">
-              <li v-for="p in players" :key="p.id">{{ p.pseudo }} : {{ getVote(votes, p.id) }}</li>
+              <li v-for="p in players" :key="p.id">
+                {{ p.pseudo }} : <strong>{{ afficherCarte(getVote(votes, p.id)) }}</strong>
+              </li>
             </ul>
-            <p v-if="resultat?.statut === 'valide'">
-              Complexité de la tâche : {{ resultat.complexite }}
+            <p v-if="resultat?.statut === 'valide'" class="notice notice-success">
+              ✓ Accord trouvé : complexité <strong>{{ resultat.complexite }}</strong>
+            </p>
+            <p v-else class="notice notice-warning">
+              {{
+                someCoffee
+                  ? 'Une partie des joueurs veut une pause, mais pas tout le monde : on revote.'
+                  : 'Pas d’accord selon la règle choisie : on revote.'
+              }}
             </p>
             <button type="button" class="btn" @click="nextTour">
-              {{ resultat?.statut === 'valide' ? 'Suivant' : 'Revoter' }}
+              {{ resultat?.statut === 'valide' ? 'Fonctionnalité suivante' : 'Revoter' }}
             </button>
           </template>
         </template>
 
         <!-- Fin du backlog : export JSON. -->
-        <div v-else class="backlog-complete">
+        <div v-else class="notice notice-success">
+          <p class="notice-title">🎉 Backlog terminé</p>
           <p>
             Toutes les fonctionnalités ont été estimées avec la règle
             <strong>{{ libelleRegle }}</strong
             >.
           </p>
-          <BacklogExport :backlog="backlog" />
+          <div class="actions">
+            <BacklogExport :backlog="backlog" />
+          </div>
         </div>
       </section>
     </template>
@@ -304,16 +393,141 @@ function getBadgeClass(complexite: number | null): string {
 }
 
 .vote-player {
-  min-width: 6rem;
+  margin: 0 0 0.75rem;
 }
 
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Cartes de vote : format "carte à jouer" avec un léger effet au survol. */
 .poker-card {
-  padding: 0.4rem 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  height: 3.75rem;
+  padding: 0 0.5rem;
   border: 1px solid var(--border);
-  border-radius: 6px;
-  background: transparent;
+  border-radius: 8px;
+  background: var(--surface);
   color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 1px 2px rgba(31, 36, 48, 0.08);
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.poker-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--primary);
+  box-shadow: 0 4px 10px rgba(91, 75, 219, 0.18);
+}
+
+.poker-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.poker-card-coffee {
+  background: #fdf3e7;
+  border-color: #e6c49c;
+}
+
+.poker-card-coffee:hover {
+  border-color: #b06000;
+  box-shadow: 0 4px 10px rgba(176, 96, 0, 0.2);
+}
+
+/* Avancement du vote. */
+.vote-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.vote-status li {
+  padding: 0.2rem 0.7rem;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.vote-status li.has-voted {
+  border-style: solid;
+  border-color: #137333;
+  background: #e6f4ea;
+  color: #137333;
+}
+
+.vote-status li.is-active {
+  border-style: solid;
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* Fonctionnalité en cours d'estimation, mise en évidence dans le backlog. */
+.feature-item.is-current {
+  padding-left: 0.6rem;
+  padding-right: 0.6rem;
+  border-left: 3px solid var(--primary);
+  background: rgba(91, 75, 219, 0.06);
+}
+
+/* Messages (résultat, pause café, fin du backlog). */
+.notice {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+}
+
+.notice p {
+  margin: 0 0 0.5rem;
+}
+
+.notice-title {
+  font-weight: 700;
+}
+
+.notice-success {
+  background: #e6f4ea;
+  color: #137333;
+}
+
+.notice-warning {
+  background: #fef7e0;
+  color: #b06000;
+}
+
+.notice-pause {
+  background: #fdf3e7;
+  border: 1px solid #e6c49c;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.rule-locked {
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(91, 75, 219, 0.12);
+  color: var(--primary);
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 
 .poker-card.selected {
