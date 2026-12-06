@@ -1,5 +1,4 @@
-export const CARDS = [0, 1, 2, 3, 5, 8, 13, 20, 40, 100] as const
-// Carte café à ajouter quand on fera l'US-06
+export const CARDS = [0, 1, 2, 3, 5, 8, 13, 20, 40, 100, 'coffee'] as const
 
 export type Card = (typeof CARDS)[number]
 
@@ -29,4 +28,8 @@ export function allPlayersVoted(votes: Vote[], playerIds: number[]): boolean {
 export function getVote(votes: Vote[], playerId: number): Card | undefined {
   const vote = votes.find((vote) => vote.playerId === playerId)
   return vote?.card
+}
+
+export function allPlayersVotedCoffee(votes: Vote[], playerIds: number[]): boolean {
+  return playerIds.every((playerId) => getVote(votes, playerId) === 'coffee')
 }

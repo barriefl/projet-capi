@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { testResultat } from '../src/features/regles'
+import { allPlayersVotedCoffee, type Vote } from '../src/features/cards'
 
 describe('Règle stricte', () => {
   test('test_CA_01_1_strict_premier_tour', () => {
@@ -59,5 +60,35 @@ describe('Règle de la majorité absolue', () => {
     const resultat = testResultat(votes, 'majorite_absolue', 1)
     // Assert
     expect(resultat).toEqual({ statut: 'revote' })
+  })
+})
+
+describe('Règle du café', () => {
+  test('test_CA_tout_le_monde_a_vote_cafe', () => {
+    // Arrange 
+    const playerIds = [1, 2, 3]
+    const votes: Vote[] = [
+      { playerId: 1, card: 'coffee' },
+      { playerId: 2, card: 'coffee' },
+      { playerId: 3, card: 'coffee' }
+    ]
+    // Act
+    const resultat = allPlayersVotedCoffee(votes, playerIds)
+    // Assert
+    expect(resultat).toBe(true)
+  })
+
+  test('test_CA_tout_le_monde_n_a_pas_vote_cafe', () => {
+    // Arrange 
+    const playerIds = [1, 2, 3]
+    const votes: Vote[] = [
+      { playerId: 1, card: 'coffee' },
+      { playerId: 2, card: 5 },
+      { playerId: 3, card: 5 }
+    ]
+    // Act
+    const resultat = allPlayersVotedCoffee(votes, playerIds)
+    // Assert
+    expect(resultat).toBe(false)
   })
 })
