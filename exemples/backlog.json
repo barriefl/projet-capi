@@ -5,5 +5,5 @@
     { "id": "F2", "titre": "Emprunter un livre disponible", "complexite": 13 },
     { "id": "F3", "titre": "Recevoir un rappel avant la date de retour", "complexite": null }
   ],
-  "regle_choisie": "strict"
+  "regle_choisie": "stricte"
 }
