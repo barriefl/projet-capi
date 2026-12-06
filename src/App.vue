@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import PlayerSetup from './components/PlayerSetup.vue'
 import BacklogImport from './components/BacklogImport.vue'
 import BacklogExport from './components/BacklogExport.vue'
-import type { Player, Backlog, Card, Vote, Regle } from './features'
+import type { Player, Backlog, Card, Vote, Regle, Resultat } from './features'
 import {
   getComplexityLevel,
   CARDS,
@@ -11,6 +11,7 @@ import {
   allPlayersVoted,
   getVote,
   testResultat,
+  allPlayersVotedCoffee,
 } from './features'
 
 const votes = ref<Vote[]>([])
@@ -36,14 +37,22 @@ function onBacklogImported(importedBacklog: Backlog) {
   backlog.value = importedBacklog
 }
 
-const resultat = computed(() =>
-  everyoneVoted.value
-    ? testResultat(
-        votes.value.map((v) => v.card),
-        regle.value,
-        tour.value,
-      )
-    : null,
+// Pour pas que ca plante si coffee
+const resultat = computed<Resultat | null>(() => {
+  if (!everyoneVoted.value) {
+    return null
+  }
+
+  const cartes = votes.value.map((v) => v.card)
+  if (cartes.includes('coffee')) {
+    return {
+      statut: 'revote'
+    }
+  }
+
+  const valeurs = cartes.filter((c): c is Exclude<Card, 'coffee'> => c !== 'coffee')
+  return testResultat(valeurs, regle.value, tour.value)
+}
 )
 
 function nextTour() {
@@ -56,9 +65,26 @@ function nextTour() {
   votes.value = []
 }
 
+function terminerPartie() {
+  votes.value = []
+  players.value = null
+  backlog.value = null
+  tour.value = 1
+  regle.value = 'stricte'
+}
+
 const everyoneVoted = computed(() =>
   players.value
     ? allPlayersVoted(
+        votes.value,
+        players.value.map((p) => p.id),
+      )
+    : false,
+)
+
+const allCoffee = computed(() =>
+  players.value
+    ? allPlayersVotedCoffee(
         votes.value,
         players.value.map((p) => p.id),
       )
@@ -158,9 +184,20 @@ function getBadgeClass(complexite: number | null): string {
               class="poker-card"
               @click="vote(currentPlayer.id, c)"
             >
-              {{ c }}
+              {{ c === 'coffee' ? '☕' : c }}
             </button>
           </div>
+
+          <template v-else-if="allCoffee">
+            <ul class="players">
+              <li v-for="p in players" :key="p.id">{{ p.pseudo }} : {{ getVote(votes, p.id) }}</li>
+            </ul>
+            <p>On a tous besoin d'une pause, on reviendra après le café. ☕</p>
+            <BacklogExport :backlog="backlog" />
+            <button type="button" class="btn" @click="terminerPartie">
+              Terminer la partie
+            </button>
+          </template>
 
           <template v-else-if="everyoneVoted">
             <ul class="players">
