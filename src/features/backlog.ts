@@ -86,6 +86,20 @@ function validateBacklog(data: unknown): Backlog {
   }
 }
 
+/**
+ * Cette fonction parse le contenu d'un fichier JSON et le convertit en backlog validé (grâce à la fonction `validateBacklog`).
+ *
+ * @param json Une chaîne de caractères contenant le JSON du fichier importé.
+ *
+ * @returns Un objet de type `Backlog` au format `{ projet, fonctionnalites, regle_choisie }`.
+ *
+ * @throws
+ * - Error si le fichier n'est pas un JSON valide.
+ * - Error si le champ 'projet' ou 'fonctionnalites' est manquant ou invalide.
+ * - Error si la règle choisie n'est pas 'stricte', 'majorite_absolue' ou null.
+ * - Error si une fonctionnalité a un 'id', un 'titre' ou une 'complexite' invalide, ou un 'id' en double.
+ * - Error si le backlog est déjà entamé sans 'regle_choisie' définie.
+ */
 export function parseBacklog(json: string): Backlog {
   let parsed: unknown
 
@@ -98,6 +112,20 @@ export function parseBacklog(json: string): Backlog {
   return validateBacklog(parsed)
 }
 
+/**
+ * Cette fonction convertit un backlog en JSON pour la sauvegarde, utilisé pour la carte café ou l'export final.
+ * Le backlog est encore validé avant d'être converti en JSON (grâce à la fonction `validateBacklog`).
+ *
+ * @param backlog Un objet de type `Backlog` à exporter.
+ *
+ * @returns Une chaîne de caractères contenant le JSON prêt à être téléchargé.
+ *
+ * @throws
+ * - Error si le champ 'projet' ou 'fonctionnalites' est manquant ou invalide.
+ * - Error si la règle choisie n'est pas 'stricte', 'majorite_absolue' ou null.
+ * - Error si une fonctionnalité a un 'id', un 'titre' ou une 'complexite' invalide, ou un 'id' en double.
+ * - Error si le backlog est déjà entamé sans 'regle_choisie' définie.
+ */
 export function serializeBacklog(backlog: Backlog): string {
   const validBacklog = validateBacklog(backlog)
 
