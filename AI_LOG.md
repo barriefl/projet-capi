@@ -55,9 +55,8 @@ Fichier d'instructions pour agent versionné (`CLAUDE.md`, `AGENTS.md`...) : Non
 - **Résultat** : Accepté comme tel.
 - **Ce que nous avons vérifié** : Lecture ligne à ligne + tests à la main d'une partie avec la carte café.
 
-
 ## Bilan (à compléter en séance 4, 3 lignes)
 
-- Nombre d'entrées et de propositions rejetées ou corrigées :
-- Tâches où l'IA a fait gagner du temps :
-- Tâches où l'IA a fait perdre du temps :
+- Nombre d'entrées et de propositions rejetées ou corrigées : 2
+- Tâches où l'IA a fait gagner du temps : 7
+- Tâches où l'IA a fait perdre du temps : 0
