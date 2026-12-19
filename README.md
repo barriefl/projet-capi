@@ -1,6 +1,6 @@
 # Projet CAPI
 
-Ce projet est une application web de planning poker, déveeloppée avec Vue.js, qui permet aux utilisateurs de réaliser un backlog pour n'importe quel projet. Il suffit d'importer un fichier JSON contenant les fonctionnalités du projet et de choisir une règle de planification (stricte ou majoritée absolue). L'application permet ensuite aux utilisateurs de voter sur la complexité des fonctionnalités et de générer un backlog final.
+Ce projet est une application web de planning poker, développée avec Vue.js, qui permet aux utilisateurs de réaliser un backlog pour n'importe quel projet. Il suffit d'importer un fichier JSON contenant les fonctionnalités du projet et de choisir une règle de planification (stricte ou majorité absolue). L'application permet ensuite aux utilisateurs de voter sur la complexité des fonctionnalités et de générer un backlog final.
 
 [![CI](https://github.com/barriefl/projet-capi/actions/workflows/ci.yml/badge.svg)](https://github.com/barriefl/projet-capi/actions/workflows/ci.yml)
 
