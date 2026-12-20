@@ -20,7 +20,6 @@ cd projet-capi
 # Installation des dépendances.
 npm ci
 
-
 # Lancer l'application.
 npm run dev
 
@@ -58,3 +57,15 @@ Carte café : si tous les joueurs la jouent, la partie est mise en pause et on p
 La documentation TypeDoc est générée par la CI à chaque push ou pull request sur `main`. Pour y accéder, aller dans l'onglet **Actions** de github, cliquez sur le dernier run de la CI. Vous verrez en bas de la page un artefact à télécharger nommé `documentation` (.zip).
 
 ## Choix et limites
+
+### Choix
+
+- **Carte café** : Si tous les joueurs décident de voter la carte café, la partie est mise en pause et on télécharge une sauvegarde. Les tours ne sont pas enregistrés et il faudra revoter.
+- **Une règle = un type** : Une règle est forcément dans le type `Regle`. Une fonction `testResultat(votes, regle, tour)` permet, au tour 1, d'appliquer la règle stricte (CA-03.1). Au tour 2 et après, la règle choisie est appliquée, en cas de majorité absolue, la valeur retenue est `floor(n/2) + 1` votes.
+- **Format JSON unique** : Le JSON sert pour l'import, la sauvegarde café et l'export. `validateBacklog` est appelé à l'import et l'export et il refuse un backlog entamé (fonctionnalités estimées) sans `regle_choisie`.
+
+### Limites
+
+- **Sauvegarde partielle** : La sauvegarde ne garde que les complexités et la règle, elle ne garde ni les pseudos des joueurs, ni le tour en cours, ni les votes déjà donnés.
+- **Tests incomplets** : Le moteur de règles, l'import et l'export et la carte café sont testés. Les joueurs, la sélection de carte et les composants Vue ne le sont pas.
+- **CI limitée** : La CI lance les tests et génère la documentation, mais elle n'exécute pas de Linter ni de `type-check`.
