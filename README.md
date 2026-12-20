@@ -29,6 +29,22 @@ npx vitest run
 
 ## Structure du backlog
 
+### Exemple Nouveau Backlog
+
+```json
+{
+  "projet": "Bibliothèque en ligne",
+  "fonctionnalites": [
+    { "id": "F1", "titre": "Rechercher un livre par titre", "complexite": null },
+    { "id": "F2", "titre": "Emprunter un livre disponible", "complexite": null },
+    { "id": "F3", "titre": "Recevoir un rappel avant la date de retour", "complexite": null }
+  ],
+  "regle_choisie": null
+}
+```
+
+### Exemple Sauvegarde Café
+
 ```json
 {
   "projet": "Bibliothèque en ligne",
@@ -36,6 +52,20 @@ npx vitest run
     { "id": "F1", "titre": "Rechercher un livre par titre", "complexite": 5 },
     { "id": "F2", "titre": "Emprunter un livre disponible", "complexite": 13 },
     { "id": "F3", "titre": "Recevoir un rappel avant la date de retour", "complexite": null }
+  ],
+  "regle_choisie": "stricte"
+}
+```
+
+### Exemple Backlog Estimé
+
+```json
+{
+  "projet": "Bibliothèque en ligne",
+  "fonctionnalites": [
+    { "id": "F1", "titre": "Rechercher un livre par titre", "complexite": 5 },
+    { "id": "F2", "titre": "Emprunter un livre disponible", "complexite": 13 },
+    { "id": "F3", "titre": "Recevoir un rappel avant la date de retour", "complexite": 8 }
   ],
   "regle_choisie": "stricte"
 }
